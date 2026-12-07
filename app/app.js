@@ -1,7 +1,7 @@
 'use strict';
 
 /* =========================================================
- * 하루메이트 — 할 일 알림 / 가계부 / 영어 5문장
+ * 하루메이트 — 할 일 알림 / 가계부 / 영어 하루 10문장
  * 데이터는 이 기기의 브라우저(localStorage)에만 저장됩니다.
  * ========================================================= */
 
@@ -803,22 +803,29 @@ $('#fixed-list').addEventListener('click', (e) => {
 });
 
 /* =========================================================
- * 3. 영어 5문장
+ * 3. 영어 하루 10문장
  * ========================================================= */
 
+const PER_DAY = 10;
+
 function todaysSentences() {
-  // 날짜가 바뀌면 다음 5문장으로 넘어갑니다. 끝까지 가면 처음부터 다시.
+  // 날짜가 바뀌면 다음 10문장으로 넘어갑니다. 끝까지 가면 처음부터 다시.
   const dayNum = Math.floor(atTime('12:00') / 86400000);
-  const sets = Math.floor(SENTENCES.length / 5);
-  const start = (dayNum % sets) * 5;
-  return SENTENCES.slice(start, start + 5);
+  const sets = Math.floor(SENTENCES.length / PER_DAY);
+  const start = (dayNum % sets) * PER_DAY;
+  return SENTENCES.slice(start, start + PER_DAY);
+}
+
+/** 오늘 뜻을 확인한 문장 표시. 예전(5문장) 기록이 있으면 길이를 10으로 늘려 씁니다. */
+function learnedToday() {
+  const saved = state.eng[dateKey()] || [];
+  return Array.from({ length: PER_DAY }, (_, i) => !!saved[i]);
 }
 
 function renderEng() {
-  const key = dateKey();
-  const learned = state.eng[key] || [false, false, false, false, false];
+  const learned = learnedToday();
   const list = todaysSentences();
-  $('#eng-progress').textContent = `${learned.filter(Boolean).length} / 5`;
+  $('#eng-progress').textContent = `${learned.filter(Boolean).length} / ${PER_DAY}`;
   $('#eng-list').innerHTML = list
     .map(([en, ko], i) => `<li data-i="${i}">
       <div class="grow">
@@ -844,8 +851,9 @@ $('#eng-list').addEventListener('click', (e) => {
   }
   if (el.dataset.act === 'reveal') {
     const key = dateKey();
-    state.eng = { [key]: state.eng[key] || [false, false, false, false, false] }; // 오늘 것만 보관
-    state.eng[key][i] = !state.eng[key][i];
+    const learned = learnedToday();
+    learned[i] = !learned[i];
+    state.eng = { [key]: learned }; // 오늘 것만 보관
     save();
     renderEng();
   }
