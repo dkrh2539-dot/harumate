@@ -101,6 +101,7 @@
         <button class="on" data-sub="log">내역</button>
         <button data-sub="fixed">고정비</button>
         <button data-sub="coffee">커피</button>
+        <button data-sub="gift">선물</button>
       </div>
 
       <!-- 내역 -->
@@ -176,6 +177,63 @@
           <span class="label">이번 달 커피 내역</span>
           <ul id="coffee-list" class="list"></ul>
           <p id="coffee-empty" class="muted center" hidden>아직 커피 기록이 없어요</p>
+        </div>
+      </div>
+
+      <!-- 선물 -->
+      <div id="sub-gift" class="sub" hidden>
+        <div class="card gift">
+          <div class="row between">
+            <span class="label">이번 달 선물</span>
+            <span class="count" id="gift-count"></span>
+          </div>
+          <div class="big" id="gift-total"></div>
+          <div class="io">
+            <div class="io-box"><span>올해 선물 합계</span><strong id="gift-year"></strong></div>
+            <div class="io-box"><span>선물한 사람</span><strong id="gift-people"></strong></div>
+          </div>
+        </div>
+
+        <form id="gift-form" class="card form">
+          <span class="label">선물 기록하기</span>
+          <label>누구에게
+            <input name="to" maxlength="15" required placeholder="예: 엄마, 민지" list="gift-people-list">
+            <datalist id="gift-people-list"></datalist>
+          </label>
+          <label>무슨 날
+            <select name="occasion">
+              <option>생일</option>
+              <option>기념일</option>
+              <option>명절</option>
+              <option>감사</option>
+              <option>축하</option>
+              <option>그냥</option>
+            </select>
+          </label>
+          <label>선물
+            <input name="item" maxlength="20" placeholder="예: 케이크, 기프티콘">
+          </label>
+          <div class="row gap">
+            <label class="grow">금액 (원)
+              <input name="amount" type="number" inputmode="numeric" min="1" required placeholder="0">
+            </label>
+            <label class="grow">날짜
+              <input name="date" type="date" required>
+            </label>
+          </div>
+          <button class="btn" type="submit">🎁 선물 추가</button>
+        </form>
+
+        <div class="card">
+          <span class="label">사람별 선물 (전체 기간)</span>
+          <ul id="gift-people-sum" class="list"></ul>
+          <p id="gift-empty" class="muted center" hidden>아직 선물 기록이 없어요</p>
+        </div>
+
+        <div class="card">
+          <span class="label">이번 달 선물 내역</span>
+          <ul id="gift-list" class="list"></ul>
+          <p id="gift-month-empty" class="muted center" hidden>이번 달 선물 기록이 없어요</p>
         </div>
       </div>
 

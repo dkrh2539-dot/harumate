@@ -11,7 +11,7 @@ const SNOOZE_MIN = 10;
 const CHECK_EVERY_MS = 15 * 1000;
 
 const CATS = {
-  out: ['식비', '카페', '교통', '쇼핑', '공부', '생활', '고정비', '기타'],
+  out: ['식비', '카페', '교통', '쇼핑', '공부', '생활', '선물', '고정비', '기타'],
   in: ['용돈', '알바', '장학금', '기타'],
 };
 
@@ -396,6 +396,7 @@ function renderMoney() {
     .join('');
 
   renderCoffee();
+  renderGift();
 }
 
 function moneyRow(x) {
@@ -486,6 +487,74 @@ function onMoneyListClick(e) {
 
 $('#money-groups').addEventListener('click', onMoneyListClick);
 $('#coffee-list').addEventListener('click', onMoneyListClick);
+$('#gift-list').addEventListener('click', onMoneyListClick);
+
+/* ---------- 선물 (가계부의 '선물' 지출을 모아 봅니다) ---------- */
+
+const GIFT_CAT = '선물';
+const OCCASION_ICONS = { 생일: '🎂', 기념일: '💝', 명절: '🧧', 감사: '🙏', 축하: '🎉', 그냥: '🎁' };
+const isGift = (x) => x.type === 'out' && x.cat === GIFT_CAT;
+// 선물 탭에서 적은 기록은 x.to(받는 사람)가 있고, 가계부에서 직접 적은 건 메모를 대신 씁니다.
+const giftPerson = (x) => x.to || x.memo || '이름 없음';
+
+function renderGift() {
+  const all = state.money.filter(isGift);
+  const month = all.filter((x) => x.date.startsWith(viewMonth))
+    .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  const year = viewMonth.slice(0, 4);
+  const yearTotal = all.filter((x) => x.date.startsWith(year)).reduce((s, x) => s + x.amount, 0);
+  const total = month.reduce((s, x) => s + x.amount, 0);
+
+  const people = {};
+  for (const x of all) {
+    const p = giftPerson(x);
+    people[p] = people[p] || { total: 0, count: 0, last: '' };
+    people[p].total += x.amount;
+    people[p].count += 1;
+    if (x.date > people[p].last) people[p].last = x.date;
+  }
+
+  $('#gift-total').textContent = won(total);
+  $('#gift-count').textContent = month.length ? `${month.length}번` : '';
+  $('#gift-year').textContent = won(yearTotal);
+  $('#gift-people').textContent = `${Object.keys(people).length}명`;
+  $('#gift-people-list').innerHTML = Object.keys(people).map((p) => `<option value="${esc(p)}">`).join('');
+
+  $('#gift-empty').hidden = all.length > 0;
+  $('#gift-people-sum').innerHTML = Object.entries(people)
+    .sort((a, b) => b[1].total - a[1].total)
+    .map(([p, v]) => `<li>
+      <div class="grow">
+        <div class="title">${esc(p)}</div>
+        <div class="sub-info">${v.count}번 · 마지막 ${v.last.slice(2).replace(/-/g, '.')}</div>
+      </div>
+      <span class="amount">${won(v.total)}</span>
+    </li>`)
+    .join('');
+
+  $('#gift-month-empty').hidden = month.length > 0;
+  $('#gift-list').innerHTML = month.map(moneyRow).join('');
+}
+
+$('#gift-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const amount = Math.round(Number(f.amount.value));
+  if (!(amount > 0)) return;
+  const to = f.to.value.trim();
+  const occasion = f.occasion.value;
+  const item = f.item.value.trim();
+  state.money.push({
+    id: uid(), type: 'out', amount, cat: GIFT_CAT, date: f.date.value,
+    to, occasion, item,
+    memo: `${OCCASION_ICONS[occasion] || '🎁'} ${to} · ${occasion}${item ? ` · ${item}` : ''}`,
+  });
+  save();
+  viewMonth = f.date.value.slice(0, 7);
+  f.reset();
+  f.date.value = dateKey();
+  renderMoney();
+});
 
 /* ---------- 커피 (가계부의 '카페' 지출을 모아 봅니다) ---------- */
 
@@ -567,6 +636,7 @@ document.querySelectorAll('.seg-tabs button').forEach((b) => {
     $('#sub-log').hidden = b.dataset.sub !== 'log';
     $('#sub-fixed').hidden = b.dataset.sub !== 'fixed';
     $('#sub-coffee').hidden = b.dataset.sub !== 'coffee';
+    $('#sub-gift').hidden = b.dataset.sub !== 'gift';
   });
 });
 
@@ -779,6 +849,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 
 $('#money-form').date.value = dateKey();
+$('#gift-form').date.value = dateKey();
 fillCats();
 resetTodoForm();
 resetFixedForm();

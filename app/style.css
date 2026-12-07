@@ -225,7 +225,12 @@ li.off { opacity: .45; }
 }
 .chip-btn:active { transform: translate(2px, 2px); box-shadow: none; }
 .chip-btn small { font-weight: 600; color: var(--muted); font-size: 12px; }
-.seg-tabs button { font-size: 16px; padding: 11px 4px; }
+.seg-tabs button { font-size: 15px; padding: 11px 2px; }
+
+/* 선물 */
+.card.gift { background: #f6dbe6; box-shadow: 6px 7px 0 #d56a92; }
+.card.gift .io-box { background: var(--card); }
+.form .row.gap > label { min-width: 0; }
 
 .fixed-hint {
   display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px;
