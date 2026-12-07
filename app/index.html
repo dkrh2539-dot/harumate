@@ -100,6 +100,7 @@
       <div class="seg-tabs" role="tablist">
         <button class="on" data-sub="log">내역</button>
         <button data-sub="fixed">고정비</button>
+        <button data-sub="coffee">커피</button>
       </div>
 
       <!-- 내역 -->
@@ -110,7 +111,11 @@
         </div>
 
         <form id="money-form" class="card form">
-          <span class="label">기록하기</span>
+          <input type="hidden" name="id">
+          <div class="row between">
+            <span class="label" id="money-form-title">기록하기</span>
+            <span class="tag yellow" id="money-edit-tag" hidden>수정 중</span>
+          </div>
           <div class="seg">
             <label><input type="radio" name="type" value="out" checked><span>지출</span></label>
             <label><input type="radio" name="type" value="in"><span>수입</span></label>
@@ -127,13 +132,50 @@
           <label>날짜
             <input name="date" type="date" required>
           </label>
-          <button class="btn" type="submit">추가</button>
+          <div class="row gap">
+            <button class="btn grow" type="submit" id="money-submit">추가</button>
+            <button class="btn ghost" type="button" id="money-cancel" hidden>취소</button>
+          </div>
         </form>
 
         <div class="card">
-          <span class="label">이번 달 내역</span>
-          <ul id="money-list" class="list"></ul>
+          <span class="label">이번 달 내역 · 카테고리별</span>
+          <div id="money-groups"></div>
           <p id="money-empty" class="muted center" hidden>아직 기록이 없어요</p>
+        </div>
+      </div>
+
+      <!-- 커피 -->
+      <div id="sub-coffee" class="sub" hidden>
+        <div class="card coffee">
+          <div class="row between">
+            <span class="label">이번 달 커피</span>
+            <span class="count" id="coffee-today"></span>
+          </div>
+          <div class="big" id="coffee-total"></div>
+          <div class="io">
+            <div class="io-box"><span>마신 잔</span><strong id="coffee-cups"></strong></div>
+            <div class="io-box"><span>한 잔 평균</span><strong id="coffee-avg"></strong></div>
+          </div>
+          <p class="muted" id="coffee-compare"></p>
+        </div>
+
+        <div class="card">
+          <span class="label">한 번에 기록</span>
+          <div class="quick" id="coffee-quick"></div>
+          <form id="coffee-form" class="form">
+            <div class="row gap">
+              <input name="menu" class="grow" maxlength="20" placeholder="메뉴 (예: 아메리카노)" required>
+              <input name="amount" type="number" inputmode="numeric" min="1" placeholder="금액" required style="width:110px">
+            </div>
+            <button class="btn" type="submit">☕ 오늘 마신 커피 추가</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <span class="label">이번 달 커피 내역</span>
+          <ul id="coffee-list" class="list"></ul>
+          <p id="coffee-empty" class="muted center" hidden>아직 커피 기록이 없어요</p>
         </div>
       </div>
 

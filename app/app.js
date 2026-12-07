@@ -375,18 +375,79 @@ function renderMoney() {
     .join('');
   $('#cat-card').hidden = Object.keys(byCat).length === 0;
 
+  // 이번 달 내역: 카테고리별로 묶기 (지출 큰 순 → 수입)
   $('#money-empty').hidden = items.length > 0;
-  $('#money-list').innerHTML = items
-    .map((x) => `<li data-id="${x.id}">
-      <div class="grow">
-        <div class="title">${esc(x.cat)}${x.memo ? ` · ${esc(x.memo)}` : ''}</div>
-        <div class="sub-info">${x.date.slice(5).replace('-', '/')}</div>
+  const groups = {};
+  for (const x of items) {
+    const key = `${x.type}|${x.cat}`;
+    (groups[key] = groups[key] || { type: x.type, cat: x.cat, total: 0, list: [] });
+    groups[key].total += x.amount;
+    groups[key].list.push(x);
+  }
+  $('#money-groups').innerHTML = Object.values(groups)
+    .sort((a, b) => (a.type === b.type ? b.total - a.total : a.type === 'out' ? -1 : 1))
+    .map((g) => `<div class="group">
+      <div class="group-head">
+        <span class="title">${esc(g.cat)}<span class="tag ${g.type === 'in' ? 'green' : ''}">${g.type === 'in' ? '수입' : `${g.list.length}건`}</span></span>
+        <span class="amount ${g.type}">${g.type === 'in' ? '+' : '-'}${won(g.total)}</span>
       </div>
-      <span class="amount ${x.type}">${x.type === 'in' ? '+' : '-'}${won(x.amount)}</span>
-      <button class="icon-btn" data-del="${x.id}" aria-label="삭제">🗑</button>
-    </li>`)
+      <ul class="list">${g.list.map(moneyRow).join('')}</ul>
+    </div>`)
     .join('');
+
+  renderCoffee();
 }
+
+function moneyRow(x) {
+  return `<li data-id="${x.id}">
+    <div class="grow">
+      <div class="item-memo">${x.memo ? esc(x.memo) : '<span class="muted-inline">메모 없음</span>'}</div>
+      <div class="sub-info">${x.date.slice(5).replace('-', '/')} (${DAY_NAMES[new Date(`${x.date}T00:00`).getDay()]})</div>
+    </div>
+    <span class="amount ${x.type}">${x.type === 'in' ? '+' : '-'}${won(x.amount)}</span>
+    <div class="side">
+      <button class="icon-btn" data-edit="${x.id}" aria-label="수정">✎</button>
+      <button class="icon-btn" data-del="${x.id}" aria-label="삭제">🗑</button>
+    </div>
+  </li>`;
+}
+
+/* ---------- 기록 수정 ---------- */
+
+function startMoneyEdit(id) {
+  const x = state.money.find((m) => m.id === id);
+  if (!x) return;
+  const f = $('#money-form');
+  // 다른 하위 탭에 있었다면 내역 탭으로
+  document.querySelector('.seg-tabs [data-sub=log]').click();
+  f.id.value = x.id;
+  f.querySelector(`input[name=type][value=${x.type}]`).checked = true;
+  fillCats();
+  if (![...f.cat.options].some((o) => o.value === x.cat)) f.cat.add(new Option(x.cat, x.cat));
+  f.cat.value = x.cat;
+  f.amount.value = x.amount;
+  f.memo.value = x.memo || '';
+  f.date.value = x.date;
+  $('#money-form-title').textContent = '기록 수정하기';
+  $('#money-edit-tag').hidden = false;
+  $('#money-submit').textContent = '수정 완료';
+  $('#money-cancel').hidden = false;
+  f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function endMoneyEdit() {
+  const f = $('#money-form');
+  f.id.value = '';
+  f.amount.value = '';
+  f.memo.value = '';
+  f.date.value = dateKey();
+  $('#money-form-title').textContent = '기록하기';
+  $('#money-edit-tag').hidden = true;
+  $('#money-submit').textContent = '추가';
+  $('#money-cancel').hidden = true;
+}
+
+$('#money-cancel').addEventListener('click', endMoneyEdit);
 
 $('#money-form').addEventListener('change', (e) => {
   if (e.target.name === 'type') fillCats();
@@ -397,19 +458,23 @@ $('#money-form').addEventListener('submit', (e) => {
   const f = e.target;
   const amount = Math.round(Number(f.amount.value));
   if (!(amount > 0)) return;
-  state.money.push({
-    id: uid(), type: f.type.value, amount, cat: f.cat.value, memo: f.memo.value.trim(), date: f.date.value,
-  });
+  const data = { type: f.type.value, amount, cat: f.cat.value, memo: f.memo.value.trim(), date: f.date.value };
+  const editing = f.id.value && state.money.find((x) => x.id === f.id.value);
+  if (editing) Object.assign(editing, data); // id는 그대로라서 고정비 연결도 유지됩니다
+  else state.money.push({ id: uid(), ...data });
   save();
   viewMonth = f.date.value.slice(0, 7);
-  f.amount.value = '';
-  f.memo.value = '';
+  endMoneyEdit();
   renderMoney();
 });
 
-$('#money-list').addEventListener('click', (e) => {
-  const id = e.target.dataset.del;
+function onMoneyListClick(e) {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  if (btn.dataset.edit) return startMoneyEdit(btn.dataset.edit);
+  const id = btn.dataset.del;
   if (!id || !confirm('이 기록을 삭제할까요?')) return;
+  if ($('#money-form').id.value === id) endMoneyEdit();
   state.money = state.money.filter((x) => x.id !== id);
   // 고정비 "냈어요"로 생긴 기록이면 그 표시도 함께 풀어 줍니다.
   for (const paid of Object.values(state.fixedPaid)) {
@@ -417,6 +482,79 @@ $('#money-list').addEventListener('click', (e) => {
   }
   save();
   renderMoney();
+}
+
+$('#money-groups').addEventListener('click', onMoneyListClick);
+$('#coffee-list').addEventListener('click', onMoneyListClick);
+
+/* ---------- 커피 (가계부의 '카페' 지출을 모아 봅니다) ---------- */
+
+const COFFEE_CAT = '카페';
+const isCoffee = (x) => x.type === 'out' && x.cat === COFFEE_CAT;
+
+function prevMonth(ym) {
+  const [y, m] = ym.split('-').map(Number);
+  const d = new Date(y, m - 2, 1);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+}
+
+function renderCoffee() {
+  const mine = state.money.filter(isCoffee);
+  const month = mine.filter((x) => x.date.startsWith(viewMonth))
+    .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  const total = month.reduce((s, x) => s + x.amount, 0);
+  const lastTotal = mine.filter((x) => x.date.startsWith(prevMonth(viewMonth))).reduce((s, x) => s + x.amount, 0);
+  const todayCups = mine.filter((x) => x.date === dateKey()).length;
+
+  $('#coffee-total').textContent = won(total);
+  $('#coffee-cups').textContent = `${month.length}잔`;
+  $('#coffee-avg').textContent = month.length ? won(Math.round(total / month.length)) : '-';
+  $('#coffee-today').textContent = viewMonth === dateKey().slice(0, 7) ? `오늘 ${todayCups}잔` : '';
+
+  const diff = total - lastTotal;
+  $('#coffee-compare').textContent = lastTotal === 0
+    ? '지난달 커피 기록이 없어요'
+    : diff > 0 ? `지난달보다 ${won(diff)} 더 썼어요`
+    : diff < 0 ? `지난달보다 ${won(-diff)} 아꼈어요 👏` : '지난달과 똑같아요';
+
+  // 자주 마신 메뉴 4개를 한 번에 기록 버튼으로
+  const freq = {};
+  for (const x of mine) {
+    if (!x.memo) continue;
+    const k = `${x.memo}|${x.amount}`;
+    freq[k] = (freq[k] || 0) + 1;
+  }
+  const top = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  $('#coffee-quick').innerHTML = top.length
+    ? top.map(([k]) => {
+      const [memo, amount] = k.split('|');
+      return `<button class="chip-btn" data-memo="${esc(memo)}" data-amount="${amount}">☕ ${esc(memo)}<small>${won(Number(amount))}</small></button>`;
+    }).join('')
+    : '<p class="muted">한 번 기록하면 자주 마시는 메뉴가 여기 버튼으로 생겨요</p>';
+
+  $('#coffee-empty').hidden = month.length > 0;
+  $('#coffee-list').innerHTML = month.map(moneyRow).join('');
+}
+
+function addCoffee(memo, amount) {
+  state.money.push({ id: uid(), type: 'out', amount, cat: COFFEE_CAT, memo, date: dateKey() });
+  save();
+  viewMonth = dateKey().slice(0, 7);
+  renderMoney();
+}
+
+$('#coffee-quick').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-memo]');
+  if (b) addCoffee(b.dataset.memo, Number(b.dataset.amount));
+});
+
+$('#coffee-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const amount = Math.round(Number(f.amount.value));
+  if (!(amount > 0)) return;
+  addCoffee(f.menu.value.trim(), amount);
+  f.reset();
 });
 
 $('#month-prev').addEventListener('click', () => shiftMonth(-1));
@@ -428,6 +566,7 @@ document.querySelectorAll('.seg-tabs button').forEach((b) => {
     document.querySelectorAll('.seg-tabs button').forEach((x) => x.classList.toggle('on', x === b));
     $('#sub-log').hidden = b.dataset.sub !== 'log';
     $('#sub-fixed').hidden = b.dataset.sub !== 'fixed';
+    $('#sub-coffee').hidden = b.dataset.sub !== 'coffee';
   });
 });
 

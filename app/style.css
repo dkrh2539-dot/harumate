@@ -205,6 +205,28 @@ li.off { opacity: .45; }
 .in-box { background: #dff3ea; }
 .out-box { background: #fde4dd; }
 
+/* 카테고리별 내역 */
+.group { margin-top: 14px; padding: 12px 14px 4px; border: 2px solid var(--ink); border-radius: 18px; background: #fff; }
+.group-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-bottom: 8px; border-bottom: 2px solid var(--ink); }
+.group .list { margin-top: 0; }
+.group .list li { padding: 10px 0; }
+.item-memo { font-weight: 700; font-size: 15px; overflow-wrap: anywhere; }
+.muted-inline { color: var(--muted); font-weight: 600; }
+
+/* 커피 */
+.card.coffee { background: #f1e3d3; box-shadow: 6px 7px 0 #a9774f; }
+.card.coffee .io-box { background: var(--card); }
+.quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.chip-btn {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
+  border: 2px solid var(--ink); border-radius: 14px; background: #f1e3d3;
+  padding: 8px 12px; font-weight: 800; font-size: 15px; cursor: pointer;
+  box-shadow: 2px 3px 0 var(--ink);
+}
+.chip-btn:active { transform: translate(2px, 2px); box-shadow: none; }
+.chip-btn small { font-weight: 600; color: var(--muted); font-size: 12px; }
+.seg-tabs button { font-size: 16px; padding: 11px 4px; }
+
 .fixed-hint {
   display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px;
   margin-top: 14px; padding-top: 14px; border-top: 2px dashed var(--line);
