@@ -1,0 +1,10 @@
+# 키·비밀 정보는 절대 올리지 않기
+.env
+.env.*
+!.env.example
+
+node_modules/
+.venv/
+.claude/
+.DS_Store
+Thumbs.db

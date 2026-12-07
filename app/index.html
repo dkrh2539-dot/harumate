@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f6f5c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="하루메이트">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+  <title>하루메이트</title>
+</head>
+<body>
+  <header class="top">
+    <h1>하루메이트</h1>
+    <p id="today-label" class="muted"></p>
+  </header>
+
+  <main>
+    <!-- 할 일 -->
+    <section id="tab-todo" class="tab active">
+      <div id="notify-banner" class="banner" hidden>
+        <span>시스템 알림을 받으려면 허용해 주세요.</span>
+        <button id="btn-notify" class="btn small">알림 허용</button>
+      </div>
+
+      <div id="missed-box" class="missed" hidden>
+        <h2>놓친 할 일</h2>
+        <ul id="missed-list"></ul>
+      </div>
+
+      <div class="card">
+        <div class="row between">
+          <h2>오늘 할 일</h2>
+          <span id="todo-progress" class="pill"></span>
+        </div>
+        <ul id="todo-list" class="list"></ul>
+        <p id="todo-empty" class="muted center" hidden>아래에서 할 일을 추가해 보세요.</p>
+      </div>
+
+      <details class="card" id="todo-form-wrap">
+        <summary><h2 class="inline">+ 할 일 추가</h2></summary>
+        <form id="todo-form" class="form">
+          <input type="hidden" name="id">
+          <label>할 일
+            <input name="title" required maxlength="40" placeholder="예: 비타민 먹기">
+          </label>
+          <label>알림 시각
+            <input name="time" type="time" required value="09:00">
+          </label>
+          <fieldset>
+            <legend>요일</legend>
+            <div class="days" id="day-picker"></div>
+          </fieldset>
+          <label>완료할 때까지 다시 알림
+            <select name="repeat">
+              <option value="0">다시 알리지 않음</option>
+              <option value="10">10분마다</option>
+              <option value="30" selected>30분마다</option>
+              <option value="60">1시간마다</option>
+            </select>
+          </label>
+          <div class="row gap">
+            <button class="btn" type="submit">저장</button>
+            <button class="btn ghost" type="button" id="todo-cancel">취소</button>
+          </div>
+        </form>
+      </details>
+    </section>
+
+    <!-- 가계부 -->
+    <section id="tab-money" class="tab">
+      <div class="card">
+        <div class="row between">
+          <button class="btn ghost small" id="month-prev">◀</button>
+          <h2 id="month-label"></h2>
+          <button class="btn ghost small" id="month-next">▶</button>
+        </div>
+        <div class="summary">
+          <div><span class="muted">수입</span><strong id="sum-in" class="in"></strong></div>
+          <div><span class="muted">지출</span><strong id="sum-out" class="out"></strong></div>
+          <div><span class="muted">잔액</span><strong id="sum-bal"></strong></div>
+        </div>
+        <ul id="cat-list" class="bars"></ul>
+      </div>
+
+      <form id="money-form" class="card form">
+        <h2>기록하기</h2>
+        <div class="seg">
+          <label><input type="radio" name="type" value="out" checked><span>지출</span></label>
+          <label><input type="radio" name="type" value="in"><span>수입</span></label>
+        </div>
+        <label>금액 (원)
+          <input name="amount" type="number" inputmode="numeric" min="1" required placeholder="0">
+        </label>
+        <label>카테고리
+          <select name="cat" id="cat-select"></select>
+        </label>
+        <label>메모
+          <input name="memo" maxlength="30" placeholder="선택">
+        </label>
+        <label>날짜
+          <input name="date" type="date" required>
+        </label>
+        <button class="btn" type="submit">추가</button>
+      </form>
+
+      <div class="card">
+        <h2>이번 달 내역</h2>
+        <ul id="money-list" class="list"></ul>
+        <p id="money-empty" class="muted center" hidden>아직 기록이 없어요.</p>
+      </div>
+    </section>
+
+    <!-- 영어 -->
+    <section id="tab-eng" class="tab">
+      <div class="card">
+        <div class="row between">
+          <h2>오늘의 영어 5문장</h2>
+          <span id="eng-progress" class="pill"></span>
+        </div>
+        <p class="muted">문장을 누르면 뜻이 보여요. 🔊 를 누르면 발음을 들을 수 있어요.</p>
+        <ol id="eng-list" class="eng"></ol>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button data-tab="todo" class="active">✅<span>할 일</span></button>
+    <button data-tab="money">💰<span>가계부</span></button>
+    <button data-tab="eng">🔤<span>영어</span></button>
+  </nav>
+
+  <!-- 알림 창 -->
+  <div id="alarm" class="alarm" hidden>
+    <div class="alarm-box">
+      <p class="muted">⏰ 할 시간이에요</p>
+      <h2 id="alarm-title"></h2>
+      <p id="alarm-sub" class="muted"></p>
+      <div class="col gap">
+        <button class="btn" id="alarm-done">완료했어요</button>
+        <button class="btn ghost" id="alarm-snooze">10분 뒤에 다시</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="sentences.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
