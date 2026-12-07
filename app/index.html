@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1f6f5c">
+  <meta name="theme-color" content="#f3efe6">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="하루메이트">
   <link rel="manifest" href="manifest.json">
@@ -13,34 +13,34 @@
 </head>
 <body>
   <header class="top">
-    <h1>하루메이트</h1>
-    <p id="today-label" class="muted"></p>
+    <p id="today-label" class="date"></p>
+    <h1 id="page-title">오늘 할 일</h1>
   </header>
 
   <main>
-    <!-- 할 일 -->
-    <section id="tab-todo" class="tab active">
+    <!-- ================= 할 일 ================= -->
+    <section id="tab-todo" class="tab active" data-title="오늘 할 일">
       <div id="notify-banner" class="banner" hidden>
-        <span>시스템 알림을 받으려면 허용해 주세요.</span>
+        <span>휴대폰 알림을 받으려면 허용해 주세요</span>
         <button id="btn-notify" class="btn small">알림 허용</button>
       </div>
 
-      <div id="missed-box" class="missed" hidden>
-        <h2>놓친 할 일</h2>
+      <div id="missed-box" class="card missed" hidden>
+        <span class="chip"><i class="dot"></i>놓친 할 일</span>
         <ul id="missed-list"></ul>
       </div>
 
       <div class="card">
         <div class="row between">
-          <h2>오늘 할 일</h2>
-          <span id="todo-progress" class="pill"></span>
+          <span class="label">오늘 체크할 일</span>
+          <span id="todo-progress" class="count"></span>
         </div>
         <ul id="todo-list" class="list"></ul>
-        <p id="todo-empty" class="muted center" hidden>아래에서 할 일을 추가해 보세요.</p>
+        <p id="todo-empty" class="muted center" hidden>아래에서 할 일을 추가해 보세요</p>
       </div>
 
       <details class="card" id="todo-form-wrap">
-        <summary><h2 class="inline">+ 할 일 추가</h2></summary>
+        <summary class="add">+ 할 일 추가</summary>
         <form id="todo-form" class="form">
           <input type="hidden" name="id">
           <label>할 일
@@ -62,86 +62,158 @@
             </select>
           </label>
           <div class="row gap">
-            <button class="btn" type="submit">저장</button>
+            <button class="btn grow" type="submit">저장</button>
             <button class="btn ghost" type="button" id="todo-cancel">취소</button>
           </div>
         </form>
       </details>
     </section>
 
-    <!-- 가계부 -->
-    <section id="tab-money" class="tab">
+    <!-- ================= 가계부 ================= -->
+    <section id="tab-money" class="tab" data-title="이번 달 돈">
       <div class="card">
         <div class="row between">
-          <button class="btn ghost small" id="month-prev">◀</button>
-          <h2 id="month-label"></h2>
-          <button class="btn ghost small" id="month-next">▶</button>
+          <span class="label" id="month-label"></span>
+          <div class="row gap">
+            <button class="round" id="month-prev" aria-label="이전 달">‹</button>
+            <button class="round" id="month-next" aria-label="다음 달">›</button>
+          </div>
         </div>
-        <div class="summary">
-          <div><span class="muted">수입</span><strong id="sum-in" class="in"></strong></div>
-          <div><span class="muted">지출</span><strong id="sum-out" class="out"></strong></div>
-          <div><span class="muted">잔액</span><strong id="sum-bal"></strong></div>
+        <div class="big" id="sum-bal"></div>
+        <p class="muted">이번 달 수입 − 지출</p>
+        <div class="split">
+          <span class="in" id="sum-in"></span>
+          <span class="out" id="sum-out"></span>
         </div>
-        <ul id="cat-list" class="bars"></ul>
+        <div id="fixed-hint" class="fixed-hint" hidden>
+          <span>나갈 고정비 <b id="hint-fixed"></b> 빼면</span>
+          <span class="in strong">진짜 쓸 돈 <b id="hint-real"></b></span>
+        </div>
       </div>
 
-      <form id="money-form" class="card form">
-        <h2>기록하기</h2>
-        <div class="seg">
-          <label><input type="radio" name="type" value="out" checked><span>지출</span></label>
-          <label><input type="radio" name="type" value="in"><span>수입</span></label>
-        </div>
-        <label>금액 (원)
-          <input name="amount" type="number" inputmode="numeric" min="1" required placeholder="0">
-        </label>
-        <label>카테고리
-          <select name="cat" id="cat-select"></select>
-        </label>
-        <label>메모
-          <input name="memo" maxlength="30" placeholder="선택">
-        </label>
-        <label>날짜
-          <input name="date" type="date" required>
-        </label>
-        <button class="btn" type="submit">추가</button>
-      </form>
+      <div class="seg-tabs" role="tablist">
+        <button class="on" data-sub="log">내역</button>
+        <button data-sub="fixed">고정비</button>
+      </div>
 
-      <div class="card">
-        <h2>이번 달 내역</h2>
-        <ul id="money-list" class="list"></ul>
-        <p id="money-empty" class="muted center" hidden>아직 기록이 없어요.</p>
+      <!-- 내역 -->
+      <div id="sub-log" class="sub">
+        <div class="card" id="cat-card">
+          <span class="label">어디에 썼을까</span>
+          <ul id="cat-list" class="bars"></ul>
+        </div>
+
+        <form id="money-form" class="card form">
+          <span class="label">기록하기</span>
+          <div class="seg">
+            <label><input type="radio" name="type" value="out" checked><span>지출</span></label>
+            <label><input type="radio" name="type" value="in"><span>수입</span></label>
+          </div>
+          <label>금액 (원)
+            <input name="amount" type="number" inputmode="numeric" min="1" required placeholder="0">
+          </label>
+          <label>카테고리
+            <select name="cat" id="cat-select"></select>
+          </label>
+          <label>메모
+            <input name="memo" maxlength="30" placeholder="선택">
+          </label>
+          <label>날짜
+            <input name="date" type="date" required>
+          </label>
+          <button class="btn" type="submit">추가</button>
+        </form>
+
+        <div class="card">
+          <span class="label">이번 달 내역</span>
+          <ul id="money-list" class="list"></ul>
+          <p id="money-empty" class="muted center" hidden>아직 기록이 없어요</p>
+        </div>
+      </div>
+
+      <!-- 고정비 -->
+      <div id="sub-fixed" class="sub" hidden>
+        <div class="card">
+          <div class="row between">
+            <span class="label">매달 나가는 돈</span>
+            <span id="fixed-count" class="count"></span>
+          </div>
+          <div class="big out" id="fixed-total"></div>
+          <div class="progress"><i id="fixed-bar"></i></div>
+          <div class="split">
+            <span class="muted" id="fixed-paid"></span>
+            <span class="strong" id="fixed-left"></span>
+          </div>
+        </div>
+
+        <div class="card">
+          <span class="label">결제일 순서</span>
+          <ul id="fixed-list" class="list"></ul>
+          <p id="fixed-empty" class="muted center" hidden>월세, 통신비, 구독료처럼<br>매달 나가는 돈을 등록해 보세요</p>
+        </div>
+
+        <details class="card" id="fixed-form-wrap">
+          <summary class="add">+ 고정비 추가</summary>
+          <form id="fixed-form" class="form">
+            <input type="hidden" name="id">
+            <label>이름
+              <input name="name" required maxlength="20" placeholder="예: 휴대폰 요금">
+            </label>
+            <label>금액 (원)
+              <input name="amount" type="number" inputmode="numeric" min="1" required placeholder="0">
+            </label>
+            <label>매달 결제일
+              <select name="day" id="fixed-day"></select>
+            </label>
+            <label>종류
+              <select name="kind">
+                <option>통신</option>
+                <option>구독</option>
+                <option>주거</option>
+                <option>교통</option>
+                <option>보험</option>
+                <option>기타</option>
+              </select>
+            </label>
+            <div class="row gap">
+              <button class="btn grow" type="submit">저장</button>
+              <button class="btn ghost" type="button" id="fixed-cancel">취소</button>
+            </div>
+          </form>
+        </details>
       </div>
     </section>
 
-    <!-- 영어 -->
-    <section id="tab-eng" class="tab">
-      <div class="card">
+    <!-- ================= 영어 ================= -->
+    <section id="tab-eng" class="tab" data-title="오늘의 영어">
+      <div class="card blue">
         <div class="row between">
-          <h2>오늘의 영어 5문장</h2>
-          <span id="eng-progress" class="pill"></span>
+          <span class="label">하루 5문장</span>
+          <span id="eng-progress" class="count"></span>
         </div>
-        <p class="muted">문장을 누르면 뜻이 보여요. 🔊 를 누르면 발음을 들을 수 있어요.</p>
+        <p class="muted">문장을 누르면 뜻이 보여요 · 🔊 발음 듣기</p>
+      </div>
+      <div class="card">
         <ol id="eng-list" class="eng"></ol>
       </div>
     </section>
   </main>
 
   <nav class="tabbar">
-    <button data-tab="todo" class="active">✅<span>할 일</span></button>
-    <button data-tab="money">💰<span>가계부</span></button>
-    <button data-tab="eng">🔤<span>영어</span></button>
+    <button data-tab="todo" class="active"><span class="ico">✓</span><span>할 일</span></button>
+    <button data-tab="money"><span class="ico">₩</span><span>가계부</span></button>
+    <button data-tab="eng"><span class="ico">Aa</span><span>영어</span></button>
   </nav>
 
   <!-- 알림 창 -->
   <div id="alarm" class="alarm" hidden>
     <div class="alarm-box">
-      <p class="muted">⏰ 할 시간이에요</p>
+      <span class="chip"><i class="dot"></i>할 시간이에요</span>
+      <div class="big" id="alarm-time"></div>
       <h2 id="alarm-title"></h2>
       <p id="alarm-sub" class="muted"></p>
-      <div class="col gap">
-        <button class="btn" id="alarm-done">완료했어요</button>
-        <button class="btn ghost" id="alarm-snooze">10분 뒤에 다시</button>
-      </div>
+      <button class="btn huge" id="alarm-done">했어요</button>
+      <button class="link" id="alarm-snooze">10분 뒤</button>
     </div>
   </div>
 

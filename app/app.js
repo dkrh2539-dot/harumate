@@ -11,7 +11,7 @@ const SNOOZE_MIN = 10;
 const CHECK_EVERY_MS = 15 * 1000;
 
 const CATS = {
-  out: ['식비', '카페', '교통', '쇼핑', '공부', '생활', '기타'],
+  out: ['식비', '카페', '교통', '쇼핑', '공부', '생활', '고정비', '기타'],
   in: ['용돈', '알바', '장학금', '기타'],
 };
 
@@ -23,6 +23,8 @@ function defaultState() {
     daily: {},          // {'YYYY-MM-DD': {done:{id:true}, next:{id:timestamp|null}}}
     money: [],          // {id, type:'in'|'out', amount, cat, memo, date}
     eng: {},            // {'YYYY-MM-DD': [true,false,...]}
+    fixed: [],          // {id, name, amount, day:1~31, kind}
+    fixedPaid: {},      // {'YYYY-MM': {고정비id: 가계부 기록 id}}
   };
 }
 
@@ -113,28 +115,34 @@ function renderTodo() {
   const others = state.tasks.filter((t) => !list.includes(t));
   const doneCount = list.filter((t) => isDone(t.id)).length;
 
-  $('#todo-progress').textContent = `${doneCount} / ${list.length}`;
+  const left = list.length - doneCount;
+  $('#todo-progress').textContent = list.length === 0 ? '' : left === 0 ? '다 했어요!' : `${left}개 남았어요`;
   $('#todo-empty').hidden = state.tasks.length > 0;
 
   const row = (t, off) => {
     const done = isDone(t.id);
     const next = nextAlarmAt(t);
-    let info = `${t.time} · ${t.days.length === 7 ? '매일' : t.days.map((d) => DAY_NAMES[d]).join('')}`;
+    let info = t.days.length === 7 ? '매일' : t.days.map((d) => DAY_NAMES[d]).join('');
     info += t.repeat ? ` · ${t.repeat}분마다 다시` : '';
     if (!off && !done && next && next > Date.now() && next !== atTime(t.time)) {
       const n = new Date(next);
       info += ` · 다음 알림 ${pad(n.getHours())}:${pad(n.getMinutes())}`;
     }
+    const tag = done ? '<span class="tag green">완료</span>'
+      : !off && atTime(t.time) <= Date.now() ? '<span class="tag">지남</span>' : '';
     return `
       <li class="${done ? 'done' : ''} ${off ? 'off' : ''}" data-id="${t.id}">
         ${off ? '<span class="check"></span>' :
           `<button class="check ${done ? 'on' : ''}" data-act="toggle" aria-label="완료">${done ? '✓' : ''}</button>`}
+        <span class="time">${t.time}</span>
         <div class="grow">
-          <div class="title">${esc(t.title)}</div>
-          <div class="sub">${off ? '오늘은 쉬는 날 · ' : ''}${info}</div>
+          <div class="title">${esc(t.title)}${tag}</div>
+          <div class="sub-info">${off ? '오늘은 쉬는 날 · ' : ''}${info}</div>
         </div>
-        <button class="icon-btn" data-act="edit" aria-label="수정">✎</button>
-        <button class="icon-btn" data-act="del" aria-label="삭제">🗑</button>
+        <div class="side">
+          <button class="icon-btn" data-act="edit" aria-label="수정">✎</button>
+          <button class="icon-btn" data-act="del" aria-label="삭제">🗑</button>
+        </div>
       </li>`;
   };
   $('#todo-list').innerHTML = list.map((t) => row(t, false)).join('') + others.map((t) => row(t, true)).join('');
@@ -143,7 +151,7 @@ function renderTodo() {
   const missed = overdueTasks();
   $('#missed-box').hidden = missed.length === 0;
   $('#missed-list').innerHTML = missed
-    .map((t) => `<li><span><b>${t.time}</b> ${esc(t.title)}</span>
+    .map((t) => `<li><span><b>${t.time}</b>&nbsp; ${esc(t.title)}</span>
       <button class="btn small" data-missed="${t.id}">완료</button></li>`)
     .join('');
 }
@@ -243,10 +251,11 @@ function showNextAlarm() {
   showingId = alarmQueue.shift();
   const task = state.tasks.find((x) => x.id === showingId);
   if (!task) { showingId = null; return showNextAlarm(); }
+  $('#alarm-time').textContent = task.time;
   $('#alarm-title').textContent = task.title;
   $('#alarm-sub').textContent = task.repeat
-    ? `완료하기 전까지 ${task.repeat}분마다 다시 알려 드려요.`
-    : `${task.time} 할 일`;
+    ? `완료하기 전까지 ${task.repeat}분마다 다시 알려 드려요`
+    : '오늘 할 일이에요';
   $('#alarm').hidden = false;
   beep();
 }
@@ -342,9 +351,20 @@ function renderMoney() {
 
   const sumIn = items.filter((x) => x.type === 'in').reduce((s, x) => s + x.amount, 0);
   const sumOut = items.filter((x) => x.type === 'out').reduce((s, x) => s + x.amount, 0);
-  $('#sum-in').textContent = won(sumIn);
-  $('#sum-out').textContent = won(sumOut);
-  $('#sum-bal').textContent = won(sumIn - sumOut);
+  const bal = sumIn - sumOut;
+  $('#sum-in').textContent = `+${won(sumIn)}`;
+  $('#sum-out').textContent = `-${won(sumOut)}`;
+  $('#sum-bal').textContent = (bal < 0 ? '-' : '') + won(Math.abs(bal));
+  $('#sum-bal').className = `big ${bal < 0 ? 'out' : ''}`;
+
+  // 이번 달이면: 아직 안 나간 고정비를 빼고 진짜 쓸 수 있는 돈
+  const fixedLeft = fixedSummary(viewMonth).left;
+  const isThisMonth = viewMonth === dateKey().slice(0, 7);
+  $('#fixed-hint').hidden = !isThisMonth || fixedLeft === 0;
+  $('#hint-fixed').textContent = won(fixedLeft);
+  $('#hint-real').textContent = (bal - fixedLeft < 0 ? '-' : '') + won(Math.abs(bal - fixedLeft));
+
+  renderFixed();
 
   const byCat = {};
   items.filter((x) => x.type === 'out').forEach((x) => { byCat[x.cat] = (byCat[x.cat] || 0) + x.amount; });
@@ -353,15 +373,16 @@ function renderMoney() {
     .map(([cat, v]) => `<li><div class="row between"><span>${esc(cat)}</span><span>${won(v)}</span></div>
       <div class="bar"><i style="width:${Math.round((v / sumOut) * 100)}%"></i></div></li>`)
     .join('');
+  $('#cat-card').hidden = Object.keys(byCat).length === 0;
 
   $('#money-empty').hidden = items.length > 0;
   $('#money-list').innerHTML = items
     .map((x) => `<li data-id="${x.id}">
       <div class="grow">
         <div class="title">${esc(x.cat)}${x.memo ? ` · ${esc(x.memo)}` : ''}</div>
-        <div class="sub">${x.date.slice(5).replace('-', '/')}</div>
+        <div class="sub-info">${x.date.slice(5).replace('-', '/')}</div>
       </div>
-      <strong class="${x.type}">${x.type === 'in' ? '+' : '-'}${won(x.amount)}</strong>
+      <span class="amount ${x.type}">${x.type === 'in' ? '+' : '-'}${won(x.amount)}</span>
       <button class="icon-btn" data-del="${x.id}" aria-label="삭제">🗑</button>
     </li>`)
     .join('');
@@ -390,12 +411,156 @@ $('#money-list').addEventListener('click', (e) => {
   const id = e.target.dataset.del;
   if (!id || !confirm('이 기록을 삭제할까요?')) return;
   state.money = state.money.filter((x) => x.id !== id);
+  // 고정비 "냈어요"로 생긴 기록이면 그 표시도 함께 풀어 줍니다.
+  for (const paid of Object.values(state.fixedPaid)) {
+    for (const [fid, mid] of Object.entries(paid)) if (mid === id) delete paid[fid];
+  }
   save();
   renderMoney();
 });
 
 $('#month-prev').addEventListener('click', () => shiftMonth(-1));
 $('#month-next').addEventListener('click', () => shiftMonth(1));
+
+// 내역 / 고정비 전환
+document.querySelectorAll('.seg-tabs button').forEach((b) => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('.seg-tabs button').forEach((x) => x.classList.toggle('on', x === b));
+    $('#sub-log').hidden = b.dataset.sub !== 'log';
+    $('#sub-fixed').hidden = b.dataset.sub !== 'fixed';
+  });
+});
+
+/* ---------- 고정비 ---------- */
+
+const FIXED_ICONS = { 통신: '📱', 구독: '🎬', 주거: '🏠', 교통: '🚌', 보험: '🛡', 기타: '📌' };
+
+function daysInMonth(ym) {
+  const [y, m] = ym.split('-').map(Number);
+  return new Date(y, m, 0).getDate();
+}
+
+/** 결제일이 31일인데 그 달이 30일까지면 마지막 날로 */
+function payDate(item, ym) {
+  return `${ym}-${pad(Math.min(item.day, daysInMonth(ym)))}`;
+}
+
+function paidMap(ym) {
+  return state.fixedPaid[ym] || {};
+}
+
+function fixedSummary(ym) {
+  const paid = paidMap(ym);
+  const total = state.fixed.reduce((s, x) => s + x.amount, 0);
+  const done = state.fixed.filter((x) => paid[x.id]).reduce((s, x) => s + x.amount, 0);
+  return { total, done, left: total - done };
+}
+
+function setFixedPaid(item, ym, on) {
+  const paid = (state.fixedPaid[ym] = state.fixedPaid[ym] || {});
+  if (on && !paid[item.id]) {
+    // 냈다고 표시하면 가계부 내역에도 지출로 자동 기록
+    const mid = uid();
+    state.money.push({ id: mid, type: 'out', amount: item.amount, cat: '고정비', memo: item.name, date: payDate(item, ym) });
+    paid[item.id] = mid;
+  } else if (!on && paid[item.id]) {
+    state.money = state.money.filter((x) => x.id !== paid[item.id]);
+    delete paid[item.id];
+  }
+  save();
+  renderMoney();
+}
+
+function renderFixed() {
+  const ym = viewMonth;
+  const paid = paidMap(ym);
+  const { total, done, left } = fixedSummary(ym);
+  const todayStr = dateKey();
+
+  $('#fixed-total').textContent = won(total);
+  $('#fixed-count').textContent = state.fixed.length ? `${state.fixed.length}개` : '';
+  $('#fixed-bar').style.width = total ? `${Math.round((done / total) * 100)}%` : '0%';
+  $('#fixed-paid').textContent = `낸 돈 ${won(done)}`;
+  $('#fixed-left').textContent = `${won(left)} 남음`;
+  $('#fixed-empty').hidden = state.fixed.length > 0;
+
+  $('#fixed-list').innerHTML = [...state.fixed]
+    .sort((a, b) => a.day - b.day)
+    .map((x) => {
+      const isPaid = !!paid[x.id];
+      const due = payDate(x, ym);
+      let tag = '';
+      if (isPaid) tag = '<span class="tag green">냈어요</span>';
+      else if (due < todayStr) tag = '<span class="tag">지났어요</span>';
+      else if (ym === todayStr.slice(0, 7)) {
+        const dday = Math.round((new Date(due) - new Date(todayStr)) / 86400000);
+        tag = `<span class="tag yellow">${dday === 0 ? '오늘' : `D-${dday}`}</span>`;
+      }
+      return `<li class="${isPaid ? 'done' : ''}" data-id="${x.id}">
+        <button class="check ${isPaid ? 'on' : ''}" data-act="paid" aria-label="냈어요">${isPaid ? '✓' : ''}</button>
+        <div class="grow">
+          <div class="title">${FIXED_ICONS[x.kind] || '📌'} ${esc(x.name)}${tag}</div>
+          <div class="sub-info">매달 ${x.day}일 · ${esc(x.kind)}</div>
+        </div>
+        <div class="side">
+          <span class="amount">${won(x.amount)}</span>
+          <div>
+            <button class="icon-btn" data-act="edit" aria-label="수정">✎</button>
+            <button class="icon-btn" data-act="del" aria-label="삭제">🗑</button>
+          </div>
+        </div>
+      </li>`;
+    })
+    .join('');
+}
+
+function resetFixedForm() {
+  const f = $('#fixed-form');
+  f.reset();
+  f.id.value = '';
+  f.day.value = String(new Date().getDate());
+  $('#fixed-form-wrap').open = false;
+}
+
+$('#fixed-day').innerHTML = Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">${i + 1}일</option>`).join('');
+
+$('#fixed-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const amount = Math.round(Number(f.amount.value));
+  if (!(amount > 0)) return;
+  const data = { name: f.name.value.trim(), amount, day: Number(f.day.value), kind: f.kind.value };
+  if (f.id.value) Object.assign(state.fixed.find((x) => x.id === f.id.value), data);
+  else state.fixed.push({ id: uid(), ...data });
+  save();
+  resetFixedForm();
+  renderMoney();
+});
+
+$('#fixed-cancel').addEventListener('click', resetFixedForm);
+
+$('#fixed-list').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-act]');
+  if (!btn) return;
+  const item = state.fixed.find((x) => x.id === btn.closest('li').dataset.id);
+  if (btn.dataset.act === 'paid') setFixedPaid(item, viewMonth, !paidMap(viewMonth)[item.id]);
+  if (btn.dataset.act === 'edit') {
+    const f = $('#fixed-form');
+    f.id.value = item.id;
+    f.name.value = item.name;
+    f.amount.value = item.amount;
+    f.day.value = String(item.day);
+    f.kind.value = item.kind;
+    $('#fixed-form-wrap').open = true;
+    f.name.focus();
+  }
+  if (btn.dataset.act === 'del' && confirm(`'${item.name}' 고정비를 삭제할까요?\n이미 가계부에 기록된 지출은 그대로 남아요.`)) {
+    state.fixed = state.fixed.filter((x) => x.id !== item.id);
+    for (const paid of Object.values(state.fixedPaid)) delete paid[item.id];
+    save();
+    renderMoney();
+  }
+});
 
 /* =========================================================
  * 3. 영어 5문장
@@ -454,6 +619,8 @@ document.querySelectorAll('.tabbar button').forEach((b) => {
   b.addEventListener('click', () => {
     document.querySelectorAll('.tabbar button').forEach((x) => x.classList.toggle('active', x === b));
     document.querySelectorAll('.tab').forEach((s) => s.classList.toggle('active', s.id === `tab-${b.dataset.tab}`));
+    $('#page-title').textContent = $(`#tab-${b.dataset.tab}`).dataset.title;
+    window.scrollTo(0, 0);
   });
 });
 
@@ -475,6 +642,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 $('#money-form').date.value = dateKey();
 fillCats();
 resetTodoForm();
+resetFixedForm();
 updateNotifyBanner();
 renderTodo();
 renderMoney();
