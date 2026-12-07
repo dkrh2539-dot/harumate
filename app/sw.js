@@ -1,6 +1,6 @@
 ﻿// 오프라인에서도 열리도록 앱 파일을 저장해 두고, 알림을 누르면 앱을 엽니다.
-const CACHE = 'harumate-v5';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'sentences.js', 'manifest.json', 'icon.svg'];
+const CACHE = 'harumate-v6';
+const FILES = ['./', 'index.html', 'style.css?v=6', 'app.js?v=6', 'sentences.js?v=6', 'manifest.json', 'icon.svg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)));
@@ -14,11 +14,12 @@ self.addEventListener('activate', (e) => {
   self.clients.claim();
 });
 
-// 네트워크 우선, 실패하면 저장된 파일 사용
+// 네트워크 우선, 실패하면 저장된 파일 사용.
+// cache: 'no-cache' → 브라우저 캐시에 남은 옛 파일 대신 항상 서버에 최신인지 확인합니다.
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: 'no-cache' })
       .then((res) => {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(e.request, copy));
