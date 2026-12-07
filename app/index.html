@@ -79,11 +79,17 @@
             <button class="round" id="month-next" aria-label="다음 달">›</button>
           </div>
         </div>
+        <p class="muted">이번 달 잔액 (수입 − 지출)</p>
         <div class="big" id="sum-bal"></div>
-        <p class="muted">이번 달 수입 − 지출</p>
-        <div class="split">
-          <span class="in" id="sum-in"></span>
-          <span class="out" id="sum-out"></span>
+        <div class="io">
+          <div class="io-box in-box">
+            <span>수입</span>
+            <strong class="in" id="sum-in"></strong>
+          </div>
+          <div class="io-box out-box">
+            <span>지출</span>
+            <strong class="out" id="sum-out"></strong>
+          </div>
         </div>
         <div id="fixed-hint" class="fixed-hint" hidden>
           <span>나갈 고정비 <b id="hint-fixed"></b> 빼면</span>
