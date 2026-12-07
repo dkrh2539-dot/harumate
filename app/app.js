@@ -643,7 +643,18 @@ document.querySelectorAll('.seg-tabs button').forEach((b) => {
 
 /* ---------- 고정비 ---------- */
 
-const FIXED_ICONS = { 통신: '📱', 구독: '🎬', 주거: '🏠', 교통: '🚌', 보험: '🛡', 기타: '📌' };
+// 고정비 카테고리 (이 순서대로 묶어서 보여 줍니다)
+const FIXED_KINDS = ['주거', '차량', '보험', '회비', '저축', '기타'];
+// 예전 버전에서 쓰던 종류(통신·구독·교통)도 아이콘을 남겨 둬서 기존 기록이 그대로 보이게 합니다.
+const FIXED_ICONS = {
+  주거: '🏠', 차량: '🚗', 보험: '🛡', 회비: '🧾', 저축: '🐷', 기타: '📌',
+  통신: '📱', 구독: '🎬', 교통: '🚌',
+};
+
+function fillFixedKinds(extra) {
+  const kinds = extra && !FIXED_KINDS.includes(extra) ? [...FIXED_KINDS, extra] : FIXED_KINDS;
+  $('#fixed-kind').innerHTML = kinds.map((k) => `<option value="${k}">${FIXED_ICONS[k] || '📌'} ${k}</option>`).join('');
+}
 
 function daysInMonth(ym) {
   const [y, m] = ym.split('-').map(Number);
@@ -694,9 +705,27 @@ function renderFixed() {
   $('#fixed-left').textContent = `${won(left)} 남음`;
   $('#fixed-empty').hidden = state.fixed.length > 0;
 
-  $('#fixed-list').innerHTML = [...state.fixed]
-    .sort((a, b) => a.day - b.day)
-    .map((x) => {
+  // 카테고리별로 묶기: 정해 둔 순서 → 예전 종류는 뒤에
+  const groups = {};
+  for (const x of state.fixed) (groups[x.kind] = groups[x.kind] || []).push(x);
+  const order = (k) => (FIXED_KINDS.includes(k) ? FIXED_KINDS.indexOf(k) : 100);
+  $('#fixed-list').innerHTML = Object.keys(groups)
+    .sort((a, b) => order(a) - order(b) || a.localeCompare(b))
+    .map((kind) => {
+      const list = groups[kind].sort((a, b) => a.day - b.day);
+      const sum = list.reduce((s, x) => s + x.amount, 0);
+      const paidCount = list.filter((x) => paid[x.id]).length;
+      return `<div class="group">
+        <div class="group-head">
+          <span class="title">${FIXED_ICONS[kind] || '📌'} ${esc(kind)}<span class="tag ${paidCount === list.length ? 'green' : ''}">${paidCount}/${list.length}</span></span>
+          <span class="amount">${won(sum)}</span>
+        </div>
+        <ul class="list">${list.map(fixedRow).join('')}</ul>
+      </div>`;
+    })
+    .join('');
+
+  function fixedRow(x) {
       const isPaid = !!paid[x.id];
       const due = payDate(x, ym);
       let tag = '';
@@ -709,8 +738,8 @@ function renderFixed() {
       return `<li class="${isPaid ? 'done' : ''}" data-id="${x.id}">
         <button class="check ${isPaid ? 'on' : ''}" data-act="paid" aria-label="냈어요">${isPaid ? '✓' : ''}</button>
         <div class="grow">
-          <div class="title">${FIXED_ICONS[x.kind] || '📌'} ${esc(x.name)}${tag}</div>
-          <div class="sub-info">매달 ${x.day}일 · ${esc(x.kind)}</div>
+          <div class="title">${esc(x.name)}${tag}</div>
+          <div class="sub-info">매달 ${x.day}일</div>
         </div>
         <div class="side">
           <span class="amount">${won(x.amount)}</span>
@@ -720,14 +749,14 @@ function renderFixed() {
           </div>
         </div>
       </li>`;
-    })
-    .join('');
+  }
 }
 
 function resetFixedForm() {
   const f = $('#fixed-form');
   f.reset();
   f.id.value = '';
+  fillFixedKinds();
   f.day.value = String(new Date().getDate());
   $('#fixed-form-wrap').open = false;
 }
@@ -760,6 +789,7 @@ $('#fixed-list').addEventListener('click', (e) => {
     f.name.value = item.name;
     f.amount.value = item.amount;
     f.day.value = String(item.day);
+    fillFixedKinds(item.kind); // 예전 종류(통신 등)도 그대로 고를 수 있게
     f.kind.value = item.kind;
     $('#fixed-form-wrap').open = true;
     f.name.focus();

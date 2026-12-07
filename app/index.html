@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="하루메이트">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon.svg">
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
   <title>하루메이트</title>
 </head>
 <body>
@@ -256,8 +256,8 @@
         </div>
 
         <div class="card">
-          <span class="label">결제일 순서</span>
-          <ul id="fixed-list" class="list"></ul>
+          <span class="label">카테고리별 고정비</span>
+          <div id="fixed-list"></div>
           <p id="fixed-empty" class="muted center" hidden>월세, 통신비, 구독료처럼<br>매달 나가는 돈을 등록해 보세요</p>
         </div>
 
@@ -274,15 +274,8 @@
             <label>매달 결제일
               <select name="day" id="fixed-day"></select>
             </label>
-            <label>종류
-              <select name="kind">
-                <option>통신</option>
-                <option>구독</option>
-                <option>주거</option>
-                <option>교통</option>
-                <option>보험</option>
-                <option>기타</option>
-              </select>
+            <label>카테고리
+              <select name="kind" id="fixed-kind"></select>
             </label>
             <div class="row gap">
               <button class="btn grow" type="submit">저장</button>
@@ -327,7 +320,7 @@
   </div>
 
   <!-- ?v= 숫자는 업데이트 때마다 올려서 휴대폰이 옛 파일을 쓰지 않게 합니다 -->
-  <script src="sentences.js?v=7"></script>
-  <script src="app.js?v=7"></script>
+  <script src="sentences.js?v=8"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>
