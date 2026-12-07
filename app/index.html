@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="하루메이트">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon.svg">
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=7">
   <title>하루메이트</title>
 </head>
 <body>
@@ -107,7 +107,10 @@
       <!-- 내역 -->
       <div id="sub-log" class="sub">
         <div class="card" id="cat-card">
-          <span class="label">어디에 썼을까</span>
+          <div class="row between">
+            <span class="label">어디에 썼을까</span>
+            <span class="amount out" id="cat-total"></span>
+          </div>
           <ul id="cat-list" class="bars"></ul>
         </div>
 
@@ -324,7 +327,7 @@
   </div>
 
   <!-- ?v= 숫자는 업데이트 때마다 올려서 휴대폰이 옛 파일을 쓰지 않게 합니다 -->
-  <script src="sentences.js?v=6"></script>
-  <script src="app.js?v=6"></script>
+  <script src="sentences.js?v=7"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>

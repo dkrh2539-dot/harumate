@@ -374,6 +374,7 @@ function renderMoney() {
       <div class="bar"><i style="width:${Math.round((v / sumOut) * 100)}%"></i></div></li>`)
     .join('');
   $('#cat-card').hidden = Object.keys(byCat).length === 0;
+  $('#cat-total').textContent = `합계 ${won(sumOut)}`;
 
   // 이번 달 내역: 카테고리별로 묶기 (지출 큰 순 → 수입)
   $('#money-empty').hidden = items.length > 0;

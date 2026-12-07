@@ -1,6 +1,6 @@
-﻿// 오프라인에서도 열리도록 앱 파일을 저장해 두고, 알림을 누르면 앱을 엽니다.
-const CACHE = 'harumate-v6';
-const FILES = ['./', 'index.html', 'style.css?v=6', 'app.js?v=6', 'sentences.js?v=6', 'manifest.json', 'icon.svg'];
+// 오프라인에서도 열리도록 앱 파일을 저장해 두고, 알림을 누르면 앱을 엽니다.
+const CACHE = 'harumate-v7';
+const FILES = ['./', 'index.html', 'style.css?v=7', 'app.js?v=7', 'sentences.js?v=7', 'manifest.json', 'icon.svg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)));
