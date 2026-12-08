@@ -910,6 +910,12 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
   const say = (t) => { msg.textContent = t; };
 
   document.getElementById('backup-copy').addEventListener('click', async () => {
+    const has = (s) => (s.tasks || []).length + (s.money || []).length + (s.fixed || []).length > 0;
+    if (!has(state)) {
+      text.value = '';
+      say('이 화면에는 저장된 기록이 없어요. 기록이 보이는 주소(또는 홈 화면 앱)에서 백업 코드 복사를 눌러 주세요.');
+      return;
+    }
     const code = JSON.stringify(state);
     text.value = code;
     try {
@@ -933,6 +939,10 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
     const keys = Object.keys(defaultState());
     if (!data || typeof data !== 'object' || !keys.some((k) => k in data)) {
       say('하루메이트 백업 코드가 아니에요.');
+      return;
+    }
+    if (!((data.tasks || []).length + (data.money || []).length + (data.fixed || []).length)) {
+      say('이 백업 코드는 비어 있어요(할 일·가계부 0건). 기록이 보이는 화면에서 다시 복사해 주세요.');
       return;
     }
     const n = (data.tasks || []).length;
