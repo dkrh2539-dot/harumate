@@ -289,3 +289,4 @@ li.off { opacity: .45; }
 
 /* 만든 사람 */
 .credit { text-align: center; font-size: 12px; color: #8a8478; padding: 18px 0 4px; }
+.form textarea { font: 13px/1.4 ui-monospace, monospace; padding: 10px; border: 2px solid var(--ink); border-radius: 12px; background: var(--card); color: var(--ink); resize: vertical; word-break: break-all; }

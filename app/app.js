@@ -900,3 +900,47 @@ refreshAll();
 
 setInterval(refreshAll, CHECK_EVERY_MS);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshAll(); });
+
+/* ---------- 기록 백업·복원 (사이트 주소가 바뀌어도 옮길 수 있게) ---------- */
+
+(function backupRestore() {
+  const text = document.getElementById('backup-text');
+  const msg = document.getElementById('backup-msg');
+  if (!text) return;
+  const say = (t) => { msg.textContent = t; };
+
+  document.getElementById('backup-copy').addEventListener('click', async () => {
+    const code = JSON.stringify(state);
+    text.value = code;
+    try {
+      await navigator.clipboard.writeText(code);
+      say('복사했어요. 새 주소의 이 칸에 붙여넣고 복원을 누르세요.');
+    } catch {
+      text.focus();
+      text.select();
+      say('자동 복사가 안 돼요. 위 칸의 글자를 길게 눌러 전체 복사해 주세요.');
+    }
+  });
+
+  document.getElementById('backup-restore').addEventListener('click', () => {
+    let data;
+    try {
+      data = JSON.parse(text.value.trim());
+    } catch {
+      say('백업 코드가 올바르지 않아요. 전체를 빠짐없이 붙여넣었는지 확인해 주세요.');
+      return;
+    }
+    const keys = Object.keys(defaultState());
+    if (!data || typeof data !== 'object' || !keys.some((k) => k in data)) {
+      say('하루메이트 백업 코드가 아니에요.');
+      return;
+    }
+    const n = (data.tasks || []).length;
+    const m = (data.money || []).length;
+    if (!confirm(`할 일 ${n}개, 가계부 ${m}건으로 지금 기록을 바꿀까요?\n이 기기의 현재 기록은 덮어써져요.`)) return;
+    const clean = defaultState();
+    keys.forEach((k) => { if (k in data) clean[k] = data[k]; });
+    localStorage.setItem(STORE_KEY, JSON.stringify(clean));
+    location.reload();
+  });
+})();

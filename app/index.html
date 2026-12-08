@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="하루메이트">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon.svg">
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=11">
   <title>하루메이트</title>
 </head>
 <body>
@@ -299,6 +299,18 @@
         <ol id="eng-list" class="eng"></ol>
       </div>
     </section>
+    <details class="card" id="backup-wrap">
+      <summary class="add">⇄ 기록 백업·옮기기</summary>
+      <div class="form">
+        <p class="muted">기록은 사이트 주소마다 따로 저장돼요. 예전 주소에서 <b>백업 코드 복사</b>를 누르고, 새 주소에서 붙여넣은 뒤 <b>복원</b>을 누르세요.</p>
+        <button class="btn" type="button" id="backup-copy">백업 코드 복사</button>
+        <label>백업 코드
+          <textarea id="backup-text" rows="4" placeholder="여기에 백업 코드를 붙여넣기"></textarea>
+        </label>
+        <button class="btn ghost" type="button" id="backup-restore">복원</button>
+        <p class="muted" id="backup-msg" role="status"></p>
+      </div>
+    </details>
     <footer class="credit">만든 사람: yeonkyu choi</footer>
   </main>
 
@@ -321,7 +333,7 @@
   </div>
 
   <!-- ?v= 숫자는 업데이트 때마다 올려서 휴대폰이 옛 파일을 쓰지 않게 합니다 -->
-  <script src="sentences.js?v=10"></script>
-  <script src="app.js?v=10"></script>
+  <script src="sentences.js?v=11"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>
