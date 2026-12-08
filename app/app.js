@@ -918,7 +918,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
     } catch {
       text.focus();
       text.select();
-      say('자동 복사가 안 돼요. 위 칸의 글자를 길게 눌러 전체 복사해 주세요.');
+      say('자동 복사가 안 돼요. 아래 칸의 글자를 길게 눌러 전체 선택 후 복사해 주세요.');
     }
   });
 
