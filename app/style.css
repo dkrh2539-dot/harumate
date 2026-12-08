@@ -290,3 +290,15 @@ li.off { opacity: .45; }
 /* 만든 사람 */
 .credit { text-align: center; font-size: 12px; color: #8a8478; padding: 18px 0 4px; }
 .form textarea { font: 13px/1.4 ui-monospace, monospace; padding: 10px; border: 2px solid var(--ink); border-radius: 12px; background: var(--card); color: var(--ink); resize: vertical; word-break: break-all; }
+
+/* AI 영어: 외웠어요 버튼, 단어 예문, 사라지는 효과 */
+.eng-actions { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.eng .ex { color: var(--ink); font-size: 14px; margin-top: 4px; font-style: italic; }
+.eng li { transition: opacity .25s, transform .25s; }
+.eng li.gone { opacity: 0; transform: translateX(30px); }
+
+/* 음성인식 🎤 버튼과 결과 */
+.say-btn { font-size: 18px; }
+.eng li.listening .say-btn { background: var(--coral); border-radius: 50%; animation: pulse 1s infinite; }
+@keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+.say-result { margin-top: 8px; font-size: 14px; background: var(--card); border-radius: 10px; padding: 6px 10px; line-height: 1.5; }

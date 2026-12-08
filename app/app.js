@@ -803,61 +803,229 @@ $('#fixed-list').addEventListener('click', (e) => {
 });
 
 /* =========================================================
- * 3. 영어 하루 10문장
+ * 3. 영어 10문장 + 10단어 (AI가 계속 새로 만들어 줌)
+ *  - '외웠어요'를 누르면 그 항목이 사라지고 새 항목이 채워집니다.
+ *  - 새 항목은 /api/generate (Vercel 서버 함수 → Claude)에서 받아 둡니다.
+ *  - AI에 연결이 안 되면 sentences.js의 기본 문장/단어를 씁니다.
  * ========================================================= */
 
 const PER_DAY = 10;
+const AI_URL = 'api/generate';
 
-function todaysSentences() {
-  // 날짜가 바뀌면 다음 10문장으로 넘어갑니다. 끝까지 가면 처음부터 다시.
-  const dayNum = Math.floor(atTime('12:00') / 86400000);
-  const sets = Math.floor(SENTENCES.length / PER_DAY);
-  const start = (dayNum % sets) * PER_DAY;
-  return SENTENCES.slice(start, start + PER_DAY);
+function eng() {
+  if (!state.eng2) {
+    state.eng2 = { sentences: [], words: [], bufS: [], bufW: [], seen: [], day: '', doneS: 0, doneW: 0, open: {} };
+  }
+  const e = state.eng2;
+  if (e.day !== dateKey()) { e.day = dateKey(); e.doneS = 0; e.doneW = 0; }
+  return e;
 }
 
-/** 오늘 뜻을 확인한 문장 표시. 예전(5문장) 기록이 있으면 길이를 10으로 늘려 씁니다. */
-function learnedToday() {
-  const saved = state.eng[dateKey()] || [];
-  return Array.from({ length: PER_DAY }, (_, i) => !!saved[i]);
+const keyOf = (item) => item[0];
+const onScreen = (e, k) => e.sentences.some((x) => keyOf(x) === k) || e.words.some((x) => keyOf(x) === k);
+const isUsed = (e, k) => e.seen.includes(k) || onScreen(e, k);
+
+function localPick(e, pool) {
+  const fresh = pool.filter((x) => !isUsed(e, keyOf(x)));
+  // 기본 목록을 다 봤으면 화면에 없는 것 중에서 다시 고릅니다.
+  const from = fresh.length ? fresh : pool.filter((x) => !onScreen(e, keyOf(x)));
+  return from[Math.floor(Math.random() * from.length)];
+}
+function nextItem(e, kind) {
+  const buf = kind === 's' ? e.bufS : e.bufW;
+  while (buf.length) {
+    const it = buf.shift();
+    if (!isUsed(e, keyOf(it))) return it;
+  }
+  return localPick(e, kind === 's' ? SENTENCES : WORDS);
+}
+function fillUp(e) {
+  while (e.sentences.length < PER_DAY) e.sentences.push(nextItem(e, 's'));
+  while (e.words.length < PER_DAY) e.words.push(nextItem(e, 'w'));
+}
+
+function setEngStatus(t) {
+  const el = $('#eng-status');
+  if (el) el.textContent = t;
+}
+
+let aiBusy = false;
+async function refillFromAI() {
+  const e = eng();
+  if (aiBusy || location.protocol === 'file:') return;
+  if (e.bufS.length >= 4 && e.bufW.length >= 4) return;
+  aiBusy = true;
+  setEngStatus('AI가 새 문장을 만들고 있어요…');
+  try {
+    const avoid = e.seen.slice(-60).concat(e.sentences.map(keyOf), e.words.map(keyOf));
+    const r = await fetch(AI_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ avoid }),
+    });
+    if (!r.ok) throw new Error(String(r.status));
+    const data = await r.json();
+    const ok = (a, n) => Array.isArray(a) && a.every((x) => Array.isArray(x) && x.length >= n && x.every((v) => typeof v === 'string'));
+    if (!ok(data.sentences, 2) || !ok(data.words, 3)) throw new Error('bad data');
+    e.bufS.push(...data.sentences.filter((x) => !isUsed(e, keyOf(x))));
+    e.bufW.push(...data.words.filter((x) => !isUsed(e, keyOf(x))));
+    save();
+    setEngStatus('AI가 새 문장을 준비해 뒀어요 ✨');
+  } catch {
+    setEngStatus('AI 연결이 안 돼서 기본 문장을 보여 줘요');
+  } finally {
+    aiBusy = false;
+  }
+}
+
+function engRow(kind, item, i, e) {
+  const open = !!e.open[`${kind}:${keyOf(item)}`];
+  const sub = kind === 's' ? esc(item[1]) : `${esc(item[1])}<div class="ex">${esc(item[2])}</div>`;
+  const r = sayResults[`${kind}:${keyOf(item)}`];
+  const said = r
+    ? `<div class="say-result">${r.pct >= 80 ? '✅' : '🔁'} 정확도 ${r.pct}% · 들린 말: "${esc(r.heard)}"${r.missed.length ? ` · 빠진 말: ${esc(r.missed.join(', '))}` : ''}</div>`
+    : '';
+  return `<li data-kind="${kind}" data-i="${i}" class="${listening && listening.k === `${kind}:${keyOf(item)}` ? 'listening' : ''}">
+      <div class="grow">
+        <div class="en" data-act="reveal">${esc(item[0])}</div>
+        <div class="ko ${open ? '' : 'hidden'}">${sub}</div>
+        ${said}
+      </div>
+      <div class="eng-actions">
+        <button class="icon-btn" data-act="speak" aria-label="발음 듣기">🔊</button>
+        <button class="icon-btn say-btn" data-act="say" aria-label="따라 말하기 (음성인식)">🎤</button>
+        <button class="btn small ghost" data-act="learned" aria-label="외웠어요, 새 항목으로 바꾸기">외웠어요</button>
+      </div>
+    </li>`;
 }
 
 function renderEng() {
-  const learned = learnedToday();
-  const list = todaysSentences();
-  $('#eng-progress').textContent = `${learned.filter(Boolean).length} / ${PER_DAY}`;
-  $('#eng-list').innerHTML = list
-    .map(([en, ko], i) => `<li data-i="${i}">
-      <div class="grow">
-        <div class="en" data-act="reveal">${esc(en)}</div>
-        <div class="ko ${learned[i] ? '' : 'hidden'}">${esc(ko)}</div>
-      </div>
-      <button class="icon-btn" data-act="speak" aria-label="발음 듣기">🔊</button>
-    </li>`)
-    .join('');
+  const e = eng();
+  fillUp(e);
+  save();
+  $('#eng-progress').textContent = `오늘 외운 것 ${e.doneS + e.doneW}개`;
+  $('#eng-list').innerHTML = e.sentences.map((it, i) => engRow('s', it, i, e)).join('');
+  $('#word-list').innerHTML = e.words.map((it, i) => engRow('w', it, i, e)).join('');
 }
 
-$('#eng-list').addEventListener('click', (e) => {
-  const el = e.target.closest('[data-act]');
+/* ---- 음성인식 (따라 말하기) ----
+ * 브라우저 기본 음성인식(Chrome·Edge·Safari)을 씁니다. 마이크 권한과 https 주소가 필요합니다.
+ * 나중에 API 비용이 드는 방식이 아니라서 무료입니다.
+ */
+const sayResults = {};   // 화면에 보여 줄 마지막 결과 (저장하지 않음)
+let listening = null;    // {k, rec}
+
+function getSR() {
+  return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+}
+
+/** 목표 문장과 들린 말을 단어 단위로 비교합니다. */
+function scoreSpeech(target, heard) {
+  const words = (s) => s.toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').split(/\s+/).filter(Boolean);
+  const want = words(target);
+  const pool = words(heard);
+  const missed = [];
+  let hit = 0;
+  for (const w of want) {
+    const at = pool.indexOf(w);
+    if (at >= 0) { hit++; pool.splice(at, 1); } else missed.push(w);
+  }
+  return { pct: want.length ? Math.round((hit / want.length) * 100) : 0, missed };
+}
+
+function stopListening() {
+  if (listening) { try { listening.rec.stop(); } catch {} }
+}
+
+function startListening(kind, item) {
+  const SR = getSR();
+  const k = `${kind}:${keyOf(item)}`;
+  if (!SR) {
+    setEngStatus('이 브라우저는 음성인식을 지원하지 않아요. Chrome이나 Edge를 써 보세요.');
+    return;
+  }
+  stopListening();
+  const rec = new SR();
+  rec.lang = 'en-US';
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
+  listening = { k, rec };
+  rec.onstart = () => { setEngStatus('듣고 있어요… 영어로 천천히 말해 보세요 🎤'); renderEng(); };
+  rec.onresult = (ev) => {
+    const heard = ev.results[0][0].transcript || '';
+    sayResults[k] = { ...scoreSpeech(keyOf(item), heard), heard };
+    setEngStatus(sayResults[k].pct >= 80 ? '잘 말했어요! 👏' : '조금 더 연습해 봐요. 빠진 단어를 확인하세요.');
+  };
+  rec.onerror = (ev) => {
+    const msg = {
+      'not-allowed': '마이크 사용을 허락해 주세요 (주소창의 자물쇠 아이콘)',
+      'service-not-allowed': '마이크 사용을 허락해 주세요',
+      'no-speech': '소리가 들리지 않았어요. 다시 눌러 주세요.',
+      'audio-capture': '마이크를 찾지 못했어요.',
+      'network': '음성인식 서버에 연결하지 못했어요.',
+    }[ev.error] || '음성인식에 실패했어요. 다시 눌러 주세요.';
+    setEngStatus(msg);
+  };
+  rec.onend = () => {
+    if (listening && listening.rec === rec) listening = null;
+    renderEng();
+  };
+  try {
+    rec.start();
+  } catch {
+    listening = null;
+    setEngStatus('음성인식을 시작하지 못했어요. 잠시 후 다시 눌러 주세요.');
+  }
+}
+
+function onEngClick(ev) {
+  const el = ev.target.closest('[data-act]');
   if (!el) return;
-  const i = Number(el.closest('li').dataset.i);
-  const [en] = todaysSentences()[i];
+  const li = el.closest('li');
+  const kind = li.dataset.kind;
+  const i = Number(li.dataset.i);
+  const e = eng();
+  const list = kind === 's' ? e.sentences : e.words;
+  const item = list[i];
+  if (!item || li.classList.contains('gone')) return;
+  const k = `${kind}:${keyOf(item)}`;
+
   if (el.dataset.act === 'speak' && 'speechSynthesis' in window) {
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(en);
+    const u = new SpeechSynthesisUtterance(kind === 's' ? item[0] : `${item[0]}. ${item[2]}`);
     u.lang = 'en-US';
     u.rate = 0.9;
     speechSynthesis.speak(u);
   }
+  if (el.dataset.act === 'say') {
+    if (listening && listening.k === k) stopListening();
+    else startListening(kind, item);
+    return;
+  }
   if (el.dataset.act === 'reveal') {
-    const key = dateKey();
-    const learned = learnedToday();
-    learned[i] = !learned[i];
-    state.eng = { [key]: learned }; // 오늘 것만 보관
+    e.open[k] = !e.open[k];
     save();
     renderEng();
   }
-});
+  if (el.dataset.act === 'learned') {
+    li.classList.add('gone');
+    setTimeout(() => {
+      const at = list.indexOf(item);
+      if (at >= 0) list.splice(at, 1);
+      delete e.open[k];
+      e.seen.push(keyOf(item));
+      if (e.seen.length > 400) e.seen.splice(0, e.seen.length - 400);
+      if (kind === 's') e.doneS++; else e.doneW++;
+      fillUp(e);
+      save();
+      renderEng();
+      refillFromAI();
+    }, 250);
+  }
+}
+$('#eng-list').addEventListener('click', onEngClick);
+$('#word-list').addEventListener('click', onEngClick);
+refillFromAI();
 
 /* =========================================================
  * 탭 / 시작
@@ -949,7 +1117,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
     const m = (data.money || []).length;
     if (!confirm(`할 일 ${n}개, 가계부 ${m}건으로 지금 기록을 바꿀까요?\n이 기기의 현재 기록은 덮어써져요.`)) return;
     const clean = defaultState();
-    keys.forEach((k) => { if (k in data) clean[k] = data[k]; });
+    keys.concat('eng2').forEach((k) => { if (k in data) clean[k] = data[k]; });
     localStorage.setItem(STORE_KEY, JSON.stringify(clean));
     location.reload();
   });

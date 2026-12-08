@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="하루메이트">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon.svg">
-  <link rel="stylesheet" href="style.css?v=12">
+  <link rel="stylesheet" href="style.css?v=13">
   <title>하루메이트</title>
 </head>
 <body>
@@ -290,13 +290,19 @@
     <section id="tab-eng" class="tab" data-title="오늘의 영어">
       <div class="card blue">
         <div class="row between">
-          <span class="label">하루 10문장</span>
+          <span class="label">AI 영어 10문장 · 10단어</span>
           <span id="eng-progress" class="count"></span>
         </div>
-        <p class="muted">문장을 누르면 뜻이 보여요 · 🔊 발음 듣기</p>
+        <p class="muted">문장을 누르면 뜻이 보여요 · 🔊 발음 듣기 · '외웠어요'를 누르면 AI가 만든 새 문장으로 바뀌어요</p>
+        <p id="eng-status" class="muted" aria-live="polite"></p>
       </div>
       <div class="card">
+        <span class="label">문장</span>
         <ol id="eng-list" class="eng"></ol>
+      </div>
+      <div class="card">
+        <span class="label">단어</span>
+        <ol id="word-list" class="eng"></ol>
       </div>
     </section>
     <details class="card" id="backup-wrap">
@@ -333,7 +339,7 @@
   </div>
 
   <!-- ?v= 숫자는 업데이트 때마다 올려서 휴대폰이 옛 파일을 쓰지 않게 합니다 -->
-  <script src="sentences.js?v=12"></script>
-  <script src="app.js?v=12"></script>
+  <script src="sentences.js?v=13"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>
