@@ -286,3 +286,6 @@ li.off { opacity: .45; }
 .alarm-box .big { font-size: 64px; margin: 14px 0 0; text-shadow: 3px 3px 0 var(--peach); }
 .alarm-box h2 { font-size: 24px; font-weight: 900; margin: 6px 0; }
 @keyframes pop { from { transform: scale(.92); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* 만든 사람 */
+.credit { text-align: center; font-size: 12px; color: #8a8478; padding: 18px 0 4px; }
