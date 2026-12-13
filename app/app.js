@@ -805,7 +805,7 @@ $('#fixed-list').addEventListener('click', (e) => {
 /* =========================================================
  * 3. 영어 10문장 + 10단어 (AI가 계속 새로 만들어 줌)
  *  - '외웠어요'를 누르면 그 항목이 사라지고 새 항목이 채워집니다.
- *  - 새 항목은 /api/generate (Vercel 서버 함수 → Claude)에서 받아 둡니다.
+ *  - 새 항목은 /api/generate (Vercel 서버 함수 → OpenAI)에서 받아 둡니다.
  *  - AI에 연결이 안 되면 sentences.js의 기본 문장/단어를 씁니다.
  * ========================================================= */
 
@@ -850,10 +850,12 @@ function setEngStatus(t) {
 }
 
 let aiBusy = false;
+document.getElementById('prepare-ai').addEventListener('click', refillFromAI);
 async function refillFromAI() {
   const e = eng();
-  if (aiBusy || location.protocol === 'file:') return;
-  if (e.bufS.length >= 4 && e.bufW.length >= 4) return;
+  if (aiBusy) return; if (location.protocol === 'file:') return setEngStatus('GPT 학습은 Vercel 앱에서 이용하세요.');
+  if (location.hostname.endsWith('.github.io')) return setEngStatus('이 주소에서는 기본 자료로 학습해요. AI 학습은 Vercel 앱에서 이용하세요.');
+  if (e.bufS.length >= 4 && e.bufW.length >= 4) return setEngStatus('이미 준비된 자료가 있어요. 외웠어요를 눌러 사용하세요.');
   aiBusy = true;
   setEngStatus('AI가 새 문장을 만들고 있어요…');
   try {
@@ -863,14 +865,19 @@ async function refillFromAI() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ avoid }),
     });
-    if (!r.ok) throw new Error(String(r.status));
+    if (!r.ok) {
+      const info = await r.json().catch(() => ({}));
+      const reason = info.error === 'AI_NOT_CONFIGURED' ? '서버에 AI 키가 설정되지 않았어요.' :
+        r.status === 429 ? '요청이 많아요. 잠시 후 다시 시도하세요.' : 'AI 연결 오류 (' + r.status + ').';
+      return setEngStatus(reason + ' 기본 자료로 계속 공부할 수 있어요.');
+    }
     const data = await r.json();
-    const ok = (a, n) => Array.isArray(a) && a.every((x) => Array.isArray(x) && x.length >= n && x.every((v) => typeof v === 'string'));
+    const ok = (a, n) => Array.isArray(a) && a.length === 10 && a.every((x) => Array.isArray(x) && x.length >= n && x.every((v) => typeof v === 'string'));
     if (!ok(data.sentences, 2) || !ok(data.words, 3)) throw new Error('bad data');
     e.bufS.push(...data.sentences.filter((x) => !isUsed(e, keyOf(x))));
     e.bufW.push(...data.words.filter((x) => !isUsed(e, keyOf(x))));
     save();
-    setEngStatus('AI가 새 문장을 준비해 뒀어요 ✨');
+    setEngStatus('GPT 자료가 준비됐어요. 외웠어요를 눌러 확인하세요.');
   } catch {
     setEngStatus('AI 연결이 안 돼서 기본 문장을 보여 줘요');
   } finally {
@@ -1008,6 +1015,7 @@ function onEngClick(ev) {
     renderEng();
   }
   if (el.dataset.act === 'learned') {
+    if (li.classList.contains('gone')) return;
     li.classList.add('gone');
     setTimeout(() => {
       const at = list.indexOf(item);
@@ -1019,13 +1027,11 @@ function onEngClick(ev) {
       fillUp(e);
       save();
       renderEng();
-      refillFromAI();
     }, 250);
   }
 }
 $('#eng-list').addEventListener('click', onEngClick);
 $('#word-list').addEventListener('click', onEngClick);
-refillFromAI();
 
 /* =========================================================
  * 탭 / 시작
